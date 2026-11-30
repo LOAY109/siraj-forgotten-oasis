@@ -1,0 +1,2439 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>سِراج: صدى الواحة المنسية | SIRAJ: Echo of the Forgotten Oasis</title>
+  <meta name="description" content="لعبة أكشن ومغامرات ثلاثية الأبعاد متكاملة في صحراء أسطورية — مجسمات ثلاثية الأبعاد، قصة من 3 فصول ومعركة زعيم، وموسيقى مقام حجاز تفاعلية." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-obsidian: #0b0a10;
+      --surface-glass: rgba(16, 14, 24, 0.78);
+      --surface-solid: #161321;
+      --gold-primary: #f5b942;
+      --gold-bright: #ffe08a;
+      --amber-accent: #e07a2f;
+      --teal-rune: #2dd4bf;
+      --crimson-threat: #ef4444;
+      --text-primary: #faf6ee;
+      --text-muted: #c2b8a3;
+      --border-gold: rgba(245, 185, 66, 0.32);
+      --shadow-glow: 0 0 28px rgba(245, 185, 66, 0.22);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-obsidian);
+      color: var(--text-primary);
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+
+    html[dir="ltr"] body {
+      font-family: 'Cinzel', 'Cairo', system-ui, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    #screen-fx {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      background: radial-gradient(circle at center, transparent 58%, rgba(8, 6, 14, 0.65) 100%);
+      transition: box-shadow 0.25s ease;
+    }
+
+    #screen-fx.hurt {
+      box-shadow: inset 0 0 90px rgba(239, 68, 68, 0.72);
+    }
+
+    #screen-fx.purify {
+      box-shadow: inset 0 0 90px rgba(245, 185, 66, 0.55);
+    }
+
+    .glass-panel {
+      background: var(--surface-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-gold);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), var(--shadow-glow);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 48px;
+      padding: 12px 24px;
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+      border: 1px solid transparent;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--gold-bright);
+      outline-offset: 2px;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-primary) 0%, var(--amber-accent) 100%);
+      color: #161006;
+      box-shadow: 0 8px 24px rgba(224, 122, 47, 0.4);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 10px 30px rgba(245, 185, 66, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(245, 185, 66, 0.35);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(245, 185, 66, 0.16);
+      border-color: var(--gold-primary);
+    }
+
+    .btn-icon {
+      width: 44px;
+      height: 44px;
+      min-height: 44px;
+      padding: 0;
+      border-radius: 12px;
+      background: rgba(16, 14, 24, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(245, 185, 66, 0.32);
+      color: var(--gold-bright);
+    }
+
+    .btn-icon:hover {
+      background: rgba(245, 185, 66, 0.2);
+      border-color: var(--gold-primary);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #title-screen {
+      background: linear-gradient(180deg, rgba(11, 10, 16, 0.32) 0%, rgba(11, 10, 16, 0.78) 100%);
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+    }
+
+    .title-top-bar {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 14, 24, 0.72);
+      border: 1px solid var(--border-gold);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+      backdrop-filter: blur(10px);
+    }
+
+    .title-hero {
+      text-align: center;
+      max-width: 600px;
+      width: 100%;
+      padding: 28px 26px;
+    }
+
+    .emblem-wrap {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 185, 66, 0.25) 0%, rgba(245, 185, 66, 0.04) 70%);
+      border: 1px solid rgba(245, 185, 66, 0.48);
+      box-shadow: 0 0 36px rgba(245, 185, 66, 0.35);
+      animation: floatSlow 3.6s ease-in-out infinite;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .game-title {
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      font-weight: 900;
+      line-height: 1.15;
+      background: linear-gradient(180deg, #fff5d6 0%, #f5b942 60%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 6px;
+      letter-spacing: -0.01em;
+    }
+
+    .game-subtitle {
+      font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 22px;
+      line-height: 1.6;
+    }
+
+    .menu-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      max-width: 340px;
+      margin: 0 auto;
+    }
+
+    .menu-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .title-footer {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: center;
+      opacity: 0.85;
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    #hud.active {
+      display: flex;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-card {
+      background: rgba(14, 12, 22, 0.74);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(245, 185, 66, 0.28);
+      border-radius: 14px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hearts-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .heart-orb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fde68a, #ef4444);
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.7);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .heart-orb.empty {
+      background: rgba(255, 255, 255, 0.14);
+      box-shadow: none;
+      transform: scale(0.8);
+    }
+
+    .energy-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 118px;
+    }
+
+    .energy-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--teal-rune);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .energy-bar-bg {
+      height: 7px;
+      width: 100%;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .energy-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #2dd4bf, #f5b942);
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    .hud-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .objective-pill {
+      background: rgba(14, 12, 22, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(245, 185, 66, 0.35);
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    #boss-bar-wrap {
+      display: none;
+      width: min(420px, 86vw);
+      background: rgba(18, 10, 16, 0.84);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      border-radius: 14px;
+      padding: 8px 14px;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.25);
+    }
+
+    #boss-bar-wrap.active {
+      display: block;
+    }
+
+    .boss-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #fca5a5;
+      margin-bottom: 5px;
+    }
+
+    .boss-hp-bg {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .boss-hp-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #dc2626, #f59e0b);
+      transition: width 0.2s ease;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .metric-chip {
+      background: rgba(14, 12, 22, 0.74);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(245, 185, 66, 0.28);
+      border-radius: 12px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+    }
+
+    .compass-wrap {
+      position: fixed;
+      top: max(76px, calc(env(safe-area-inset-top) + 64px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(14, 12, 22, 0.65);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--teal-rune);
+    }
+
+    .compass-wrap.active {
+      display: flex;
+    }
+
+    #compass-arrow {
+      width: 16px;
+      height: 16px;
+      transition: transform 0.08s linear;
+    }
+
+    #dialogue-box {
+      position: fixed;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(720px, calc(100vw - 28px));
+      z-index: 25;
+      padding: 18px 22px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    #dialogue-box.active {
+      display: flex;
+    }
+
+    .dialogue-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .speaker-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .speaker-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 185, 66, 0.32), rgba(22, 19, 33, 0.9));
+      border: 1px solid var(--gold-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold-bright);
+    }
+
+    .speaker-name {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+    }
+
+    .chapter-tag {
+      font-size: 0.78rem;
+      color: var(--teal-rune);
+      font-weight: 700;
+    }
+
+    .dialogue-text {
+      font-size: 1.02rem;
+      line-height: 1.75;
+      color: var(--text-primary);
+      min-height: 54px;
+    }
+
+    .dialogue-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    #touch-controls {
+      position: fixed;
+      inset-inline: 0;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      z-index: 15;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 max(20px, env(safe-area-inset-right)) 8px max(20px, env(safe-area-inset-left));
+      pointer-events: none;
+      direction: ltr;
+    }
+
+    #touch-controls.active {
+      display: flex;
+    }
+
+    .joystick-zone {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: rgba(16, 14, 24, 0.48);
+      border: 2px solid rgba(245, 185, 66, 0.34);
+      position: relative;
+      pointer-events: auto;
+      touch-action: none;
+      backdrop-filter: blur(6px);
+    }
+
+    .joystick-knob {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, var(--gold-bright), var(--amber-accent));
+      box-shadow: 0 0 18px rgba(245, 185, 66, 0.55);
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 14px;
+      align-items: flex-end;
+      pointer-events: auto;
+    }
+
+    .touch-action-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2px solid var(--gold-primary);
+      background: rgba(16, 14, 24, 0.72);
+      backdrop-filter: blur(8px);
+      color: var(--gold-bright);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .touch-action-btn:active, .touch-action-btn.pressed {
+      transform: scale(0.9);
+      background: rgba(245, 185, 66, 0.35);
+    }
+
+    .touch-action-btn.pulse-btn {
+      width: 78px;
+      height: 78px;
+      border-color: var(--teal-rune);
+      color: #ccfbf1;
+      box-shadow: 0 0 22px rgba(45, 212, 191, 0.35);
+    }
+
+    .modal-card {
+      width: min(480px, 100%);
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .modal-title {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--gold-bright);
+      text-align: center;
+    }
+
+    .chapter-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chapter-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(245, 185, 66, 0.22);
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+      text-align: start;
+      color: var(--text-primary);
+      font-family: inherit;
+    }
+
+    .chapter-item:hover:not(:disabled) {
+      background: rgba(245, 185, 66, 0.14);
+      border-color: var(--gold-primary);
+      transform: translateY(-1px);
+    }
+
+    .chapter-item:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .control-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(245, 185, 66, 0.16);
+    }
+
+    .control-box strong {
+      display: block;
+      color: var(--gold-bright);
+      margin-bottom: 2px;
+    }
+
+    .stats-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      text-align: center;
+    }
+
+    .stat-box {
+      padding: 12px 8px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(245, 185, 66, 0.22);
+    }
+
+    .stat-val {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--gold-bright);
+    }
+
+    .stat-lbl {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    #toast {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translate(-50%, -20px);
+      z-index: 40;
+      background: rgba(16, 14, 24, 0.92);
+      border: 1px solid var(--gold-primary);
+      color: var(--gold-bright);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 640px) {
+      .hud-card { padding: 6px 10px; gap: 8px; }
+      .energy-wrap { min-width: 88px; }
+      .objective-pill { font-size: 0.78rem; padding: 6px 12px; }
+      .controls-grid { grid-template-columns: 1fr; }
+      .title-hero { padding: 22px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container" aria-label="ساحة اللعب ثلاثية الأبعاد"></div>
+  <div id="screen-fx"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <div id="title-screen" class="overlay active">
+    <div class="title-top-bar">
+      <div class="badge-pill">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span data-i18n="badge">3D مغامرة عربية أصيلة</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button id="btn-lang" class="btn btn-icon" aria-label="تبديل اللغة" title="AR / EN" style="width:auto; padding:0 12px; font-size:0.85rem;">EN</button>
+        <button id="btn-title-mute" class="btn btn-icon" aria-label="كتم أو تشغيل الصوت">
+          <svg id="icon-vol-title" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="title-hero glass-panel">
+      <div class="emblem-wrap" aria-hidden="true">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="1.8">
+          <path d="M12 2L14.8 8.2L21 11L14.8 13.8L12 20L9.2 13.8L3 11L9.2 8.2L12 2Z" fill="rgba(245,185,66,0.22)"/>
+          <circle cx="12" cy="11" r="2.6" fill="#ffe08a"/>
+        </svg>
+      </div>
+      <h1 class="game-title" data-i18n="title">سِراج: صدى الواحة المنسية</h1>
+      <p class="game-subtitle" data-i18n="subtitle">أعِد إشعال نجم السراج، طهّر مسلات النور، وواجه عملاق الكثبان في عالم ثلاثي الأبعاد</p>
+      <div class="menu-actions">
+        <button id="btn-play" class="btn btn-primary">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span data-i18n="startJourney">ابدأ الرحلة</span>
+        </button>
+        <button id="btn-continue" class="btn btn-secondary" style="display:none;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+          <span data-i18n="continueJourney">متابعة المغامرة</span>
+        </button>
+        <div class="menu-row">
+          <button id="btn-chapters" class="btn btn-secondary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span data-i18n="chapters">الفصول</span>
+          </button>
+          <button id="btn-settings" class="btn btn-secondary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+            <span data-i18n="controls">التحكم والصوت</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="title-footer" data-i18n="footerHint">متوافقة مع الآيباد والجوال والكمبيوتر • مجانية ومفتوحة المصدر 100%</div>
+  </div>
+
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-stats">
+        <div class="hud-card">
+          <div class="hearts-row" id="hud-hearts" aria-label="الصحة"></div>
+          <div class="energy-wrap">
+            <div class="energy-label">
+              <span data-i18n="solarEnergy">طاقة النور</span>
+              <span id="hud-energy-pct">100%</span>
+            </div>
+            <div class="energy-bar-bg">
+              <div class="energy-bar-fill" id="hud-energy-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="objective-pill" id="hud-objective">اجمع شظايا النور (0/3)</div>
+        <div id="boss-bar-wrap">
+          <div class="boss-header">
+            <span data-i18n="bossName">عملاق الكثبان — حارس العاصفة</span>
+            <span id="boss-hp-text">100%</span>
+          </div>
+          <div class="boss-hp-bg">
+            <div class="boss-hp-fill" id="boss-hp-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="metric-chip" title="الشظايا">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#f5b942"><polygon points="12 2 19 12 12 22 5 12 12 2"/></svg>
+          <span id="hud-shards">0/3</span>
+        </div>
+        <div class="metric-chip" title="النقاط">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span id="hud-score">0</span>
+        </div>
+        <button id="btn-hud-mute" class="btn btn-icon" aria-label="كتم الصوت">
+          <svg id="icon-vol-hud" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+        <button id="btn-pause" class="btn btn-icon" aria-label="إيقاف مؤقت">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="8" y1="5" x2="8" y2="19"/><line x1="16" y1="5" x2="16" y2="19"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="compass" class="compass-wrap">
+    <svg id="compass-arrow" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 20 20 12 16 4 20 12 2"/></svg>
+    <span id="compass-label">أقرب شظية نور</span>
+  </div>
+
+  <div id="dialogue-box" class="glass-panel" role="dialog" aria-live="polite">
+    <div class="dialogue-header">
+      <div class="speaker-info">
+        <div class="speaker-avatar">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L14.8 8.2L21 11L14.8 13.8L12 20L9.2 13.8L3 11L9.2 8.2L12 2Z"/></svg>
+        </div>
+        <div>
+          <div class="speaker-name" id="dialogue-speaker">سِراج</div>
+          <div class="chapter-tag" id="dialogue-chapter">الفصل الأول: بوابة الكثبان</div>
+        </div>
+      </div>
+      <button id="btn-dialogue-skip" class="btn btn-secondary" style="min-height:36px; padding:6px 14px; font-size:0.84rem;" data-i18n="skip">تخطي</button>
+    </div>
+    <div class="dialogue-text" id="dialogue-text"></div>
+    <div class="dialogue-actions">
+      <button id="btn-dialogue-next" class="btn btn-primary" style="min-height:42px; padding:8px 20px;" data-i18n="next">التالي</button>
+    </div>
+  </div>
+
+  <div id="touch-controls">
+    <div class="joystick-zone" id="joystick-zone" aria-label="عصا الحركة">
+      <div class="joystick-knob" id="joystick-knob"></div>
+    </div>
+    <div class="action-buttons">
+      <button class="touch-action-btn" id="btn-touch-dash" aria-label="اندفاع النور">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span data-i18n="dashShort">اندفاع</span>
+      </button>
+      <button class="touch-action-btn pulse-btn" id="btn-touch-pulse" aria-label="نبضة السراج">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M4.93 4.93l2.12 2.12"/><path d="M16.95 16.95l2.12 2.12"/><path d="M2 12h3"/><path d="M19 12h3"/><path d="M4.93 19.07l2.12-2.12"/><path d="M16.95 7.05l2.12-2.12"/></svg>
+        <span data-i18n="pulseShort">نبضة</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="chapters-modal" class="overlay" style="background:rgba(8,6,14,0.72);">
+    <div class="modal-card glass-panel">
+      <h2 class="modal-title" data-i18n="selectChapter">اختر الفصل</h2>
+      <div class="chapter-list" id="chapter-list"></div>
+      <button id="btn-close-chapters" class="btn btn-secondary" data-i18n="close">إغلاق</button>
+    </div>
+  </div>
+
+  <div id="settings-modal" class="overlay" style="background:rgba(8,6,14,0.72);">
+    <div class="modal-card glass-panel">
+      <h2 class="modal-title" data-i18n="controlsAndAudio">التحكم والصوت</h2>
+      <div class="setting-row">
+        <span data-i18n="musicLabel">موسيقى مقام الحجاز</span>
+        <button id="btn-toggle-music" class="btn btn-secondary" style="min-height:36px; padding:4px 14px;">مفعّل</button>
+      </div>
+      <div class="setting-row">
+        <span data-i18n="sfxLabel">المؤثرات الصوتية</span>
+        <button id="btn-toggle-sfx" class="btn btn-secondary" style="min-height:36px; padding:4px 14px;">مفعّل</button>
+      </div>
+      <div class="setting-row">
+        <span data-i18n="touchUiLabel">أزرار اللمس على الشاشة</span>
+        <button id="btn-toggle-touch" class="btn btn-secondary" style="min-height:36px; padding:4px 14px;">تلقائي</button>
+      </div>
+      <div class="controls-grid">
+        <div class="control-box">
+          <strong data-i18n="moveCtrlTitle">الحركة</strong>
+          <span data-i18n="moveCtrlDesc">WASD / الأسهم أو عصا اللمس</span>
+        </div>
+        <div class="control-box">
+          <strong data-i18n="dashCtrlTitle">اندفاع النور</strong>
+          <span data-i18n="dashCtrlDesc">Space (تجاوز الأعداء بسرعة)</span>
+        </div>
+        <div class="control-box">
+          <strong data-i18n="pulseCtrlTitle">نبضة السراج</strong>
+          <span data-i18n="pulseCtrlDesc">E / J / نقرة (تطهير وضرب الأعداء)</span>
+        </div>
+        <div class="control-box">
+          <strong data-i18n="pauseCtrlTitle">إيقاف مؤقت</strong>
+          <span data-i18n="pauseCtrlDesc">Esc أو P</span>
+        </div>
+      </div>
+      <button id="btn-close-settings" class="btn btn-primary" data-i18n="done">حسناً</button>
+    </div>
+  </div>
+
+  <div id="pause-modal" class="overlay" style="background:rgba(8,6,14,0.75);">
+    <div class="modal-card glass-panel">
+      <h2 class="modal-title" data-i18n="paused">اللعبة متوقفة مؤقتاً</h2>
+      <button id="btn-resume" class="btn btn-primary" data-i18n="resume">متابعة اللعب</button>
+      <button id="btn-restart-chapter" class="btn btn-secondary" data-i18n="restartChapter">إعادة الفصل الحالي</button>
+      <button id="btn-pause-settings" class="btn btn-secondary" data-i18n="controlsAndAudio">التحكم والصوت</button>
+      <button id="btn-quit-menu" class="btn btn-secondary" data-i18n="mainMenu">القائمة الرئيسية</button>
+    </div>
+  </div>
+
+  <div id="result-modal" class="overlay" style="background:rgba(8,6,14,0.8);">
+    <div class="modal-card glass-panel">
+      <div class="emblem-wrap" id="result-emblem" style="margin-bottom:4px;">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#ffe08a" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </div>
+      <h2 class="modal-title" id="result-title">انتصار النور!</h2>
+      <p id="result-desc" style="text-align:center; color:var(--text-muted); line-height:1.65; font-size:0.95rem;"></p>
+      <div class="stats-summary">
+        <div class="stat-box">
+          <div class="stat-val" id="res-score">0</div>
+          <div class="stat-lbl" data-i18n="score">النقاط</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="res-time">0:00</div>
+          <div class="stat-lbl" data-i18n="time">الوقت</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="res-rank">S</div>
+          <div class="stat-lbl" data-i18n="rank">التقييم</div>
+        </div>
+      </div>
+      <button id="btn-result-primary" class="btn btn-primary" data-i18n="nextChapter">الفصل التالي</button>
+      <button id="btn-result-menu" class="btn btn-secondary" data-i18n="mainMenu">القائمة الرئيسية</button>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const I18N = {
+      ar: {
+        badge: '3D مغامرة عربية أصيلة',
+        title: 'سِراج: صدى الواحة المنسية',
+        subtitle: 'أعِد إشعال نجم السراج، طهّر مسلات النور، وواجه عملاق الكثبان في عالم ثلاثي الأبعاد',
+        startJourney: 'ابدأ الرحلة',
+        continueJourney: 'متابعة المغامرة',
+        chapters: 'الفصول',
+        controls: 'التحكم والصوت',
+        footerHint: 'متوافقة مع الآيباد والجوال والكمبيوتر • مجانية ومفتوحة المصدر 100%',
+        solarEnergy: 'طاقة النور',
+        bossName: 'عملاق الكثبان — حارس العاصفة',
+        skip: 'تخطي',
+        next: 'التالي',
+        dashShort: 'اندفاع',
+        pulseShort: 'نبضة',
+        selectChapter: 'اختر الفصل',
+        close: 'إغلاق',
+        controlsAndAudio: 'التحكم والصوت',
+        musicLabel: 'موسيقى مقام الحجاز',
+        sfxLabel: 'المؤثرات الصوتية',
+        touchUiLabel: 'أزرار اللمس على الشاشة',
+        moveCtrlTitle: 'الحركة',
+        moveCtrlDesc: 'WASD / الأسهم أو عصا اللمس',
+        dashCtrlTitle: 'اندفاع النور',
+        dashCtrlDesc: 'Space (تجاوز الأعداء بسرعة)',
+        pulseCtrlTitle: 'نبضة السراج',
+        pulseCtrlDesc: 'E / J / نقرة (تطهير وضرب الأعداء)',
+        pauseCtrlTitle: 'إيقاف مؤقت',
+        pauseCtrlDesc: 'Esc أو P',
+        done: 'حسناً',
+        paused: 'اللعبة متوقفة مؤقتاً',
+        resume: 'متابعة اللعب',
+        restartChapter: 'إعادة الفصل الحالي',
+        mainMenu: 'القائمة الرئيسية',
+        score: 'النقاط',
+        time: 'الوقت',
+        rank: 'التقييم',
+        nextChapter: 'الفصل التالي',
+        playAgain: 'العب مجدداً',
+        retryChapter: 'إعادة المحاولة',
+        on: 'مفعّل',
+        off: 'مكتوم',
+        auto: 'تلقائي',
+        alwaysOn: 'ظاهر دائماً',
+        alwaysOff: 'مخفي',
+        compassShard: 'أقرب شظية نور',
+        compassPortal: 'بوابة العبور مفتوحة!',
+        compassBoss: 'عملاق الكثبان',
+        objCollect: (c, t) => `اجمع شظايا النور (${c}/${t})`,
+        objPortal: 'توجّه إلى بوابة النور الذهبية!',
+        objBoss: 'أطلق نبضة السراج على قلب عملاق الكثبان!',
+        toastShard: 'تم التقاط شظية نور!',
+        toastObelisk: 'تم تطهير مسلّة قديمة! +250',
+        toastPortalOpen: 'بوابة العبور فُتحت! اتبع الشعاع الذهبي',
+        toastBossHit: 'إصابة مباشرة لقلب العملاق!',
+        toastBossPhase2: 'عملاق الكثبان يشتعل غضباً! احذر الموجات!',
+        chClearedTitle: 'اكتمل الفصل بنجاح!',
+        chClearedDesc: 'لقد بدّدت الظل وفتحت الطريق نحو قلب الواحة المنسية.',
+        victoryTitle: 'أشرق نجم السراج من جديد!',
+        victoryDesc: 'بشجاعتك عاد النور إلى الواحة المنسية، وتبدّدت عاصفة الظل إلى الأبد. أنت حارس السراج الأسطوري!',
+        defeatTitle: 'خبا نور الفانوس...',
+        defeatDesc: 'ابتلعتك عاصفة الظل هذه المرة، لكن شرارة السراج لا تنطفئ. انهض وحاول مجدداً!',
+        chaptersMeta: [
+          {
+            id: 0,
+            name: 'الفصل الأول: بوابة الكثبان',
+            desc: 'صحراء الغروب الذهبية — اجمع 3 شظايا نور وطهّر المسلات.',
+            speaker: 'سِراج',
+            lines: [
+              'منذ مئات السنين كانت واحة السراب تتلألأ تحت ضوء نجم السراج...',
+              'لكن عاصفة الظل شطرت النجم إلى شظايا متناثرة وأيقظت حراس السواد.',
+              'استخدم «اندفاع النور» (Space) للمراوغة، و«نبضة السراج» (E أو النقر) لتطهير المسلات ودفع طيوف الظل. هيا نجمع الشظايا الثلاث!'
+            ]
+          },
+          {
+            id: 1,
+            name: 'الفصل الثاني: معبد الصدى',
+            desc: 'أطلال الشفق الفيروزية — احذر متعقبي الرمال واجمع 4 شظايا.',
+            speaker: 'صدى الواحة',
+            lines: [
+              'لقد بلغت معبد الصدى... هنا يتكاثف الظلام ويستيقظ متعقبو الرمال السريعون.',
+              'تذكّر أن نبضة السراج تشلّ الأعداء وتمنحك طاقة إضافية عند تطهير المسلات.',
+              'اجمع الشظايا الأربع لتفتح البوابة نحو عرش العاصفة!'
+            ]
+          },
+          {
+            id: 2,
+            name: 'الفصل الثالث: عرش العاصفة',
+            desc: 'معركة الزعيم الملحمية تحت الكسوف — اهزم عملاق الكثبان!',
+            speaker: 'سِراج',
+            lines: [
+              'هذا هو عرش العاصفة... عملاق الكثبان يحرس آخر شظية تحت سماء الكسوف!',
+              'راوغ موجات الصدمة بـ«اندفاع النور»، واقترب منه لإطلاق «نبضة السراج» على قلبه البلوري.',
+              'لنعد النور إلى الواحة المنسية!'
+            ]
+          }
+        ]
+      },
+      en: {
+        badge: 'Original 3D Arabian Adventure',
+        title: 'SIRAJ: Echo of the Forgotten Oasis',
+        subtitle: 'Rekindle the Lantern Star, purify ancient obelisks, and defeat the Dune Colossus in 3D.',
+        startJourney: 'Start Journey',
+        continueJourney: 'Continue',
+        chapters: 'Chapters',
+        controls: 'Controls & Audio',
+        footerHint: 'Built for iPad, Mobile & Desktop • 100% Free & Open Source',
+        solarEnergy: 'Solar Energy',
+        bossName: 'Dune Colossus — Tempest Warden',
+        skip: 'Skip',
+        next: 'Next',
+        dashShort: 'DASH',
+        pulseShort: 'PULSE',
+        selectChapter: 'Select Chapter',
+        close: 'Close',
+        controlsAndAudio: 'Controls & Audio',
+        musicLabel: 'Hijaz Ambient Music',
+        sfxLabel: 'Sound Effects',
+        touchUiLabel: 'On-Screen Touch Controls',
+        moveCtrlTitle: 'Movement',
+        moveCtrlDesc: 'WASD / Arrows or Touch Joystick',
+        dashCtrlTitle: 'Solar Dash',
+        dashCtrlDesc: 'Space (Invulnerable burst)',
+        pulseCtrlTitle: 'Light Pulse',
+        pulseCtrlDesc: 'E / J / Click (Purify & attack)',
+        pauseCtrlTitle: 'Pause',
+        pauseCtrlDesc: 'Esc or P',
+        done: 'Done',
+        paused: 'Game Paused',
+        resume: 'Resume',
+        restartChapter: 'Restart Chapter',
+        mainMenu: 'Main Menu',
+        score: 'Score',
+        time: 'Time',
+        rank: 'Rank',
+        nextChapter: 'Next Chapter',
+        playAgain: 'Play Again',
+        retryChapter: 'Try Again',
+        on: 'ON',
+        off: 'OFF',
+        auto: 'Auto',
+        alwaysOn: 'Always On',
+        alwaysOff: 'Hidden',
+        compassShard: 'Nearest Light Shard',
+        compassPortal: 'Portal Open!',
+        compassBoss: 'Dune Colossus',
+        objCollect: (c, t) => `Collect Light Shards (${c}/${t})`,
+        objPortal: 'Enter the Golden Sun Portal!',
+        objBoss: 'Hit the Dune Colossus with Light Pulse!',
+        toastShard: 'Light Shard Collected!',
+        toastObelisk: 'Ancient Obelisk Purified! +250',
+        toastPortalOpen: 'Sun Portal Opened! Follow the golden beam',
+        toastBossHit: 'Direct hit on the Colossus core!',
+        toastBossPhase2: 'The Colossus is enraged! Watch the shockwaves!',
+        chClearedTitle: 'Chapter Complete!',
+        chClearedDesc: 'You banished the shadows and opened the path deeper into the Forgotten Oasis.',
+        victoryTitle: 'The Lantern Star Shines Again!',
+        victoryDesc: 'Your courage restored the Forgotten Oasis and ended the Shadow Tempest forever!',
+        defeatTitle: 'The Lantern Faded...',
+        defeatDesc: 'The Shadow Tempest overwhelmed you, but Siraj’s spark never dies. Rise again!',
+        chaptersMeta: [
+          {
+            id: 0,
+            name: 'Chapter I: Gate of Dunes',
+            desc: 'Golden sunset desert — gather 3 Light Shards & purify obelisks.',
+            speaker: 'Siraj',
+            lines: [
+              'For centuries, the Mirage Oasis flourished beneath the glow of the Lantern Star...',
+              'Until the Shadow Tempest shattered the star and awakened the obsidian sentinels.',
+              'Use Solar Dash (Space) to evade, and Light Pulse (E or Click) to purify obelisks and repel drones!'
+            ]
+          },
+          {
+            id: 1,
+            name: 'Chapter II: Temple of Echoes',
+            desc: 'Twilight turquoise canyon — evade Sand Stalkers and collect 4 shards.',
+            speaker: 'Echo of the Oasis',
+            lines: [
+              'You have reached the Temple of Echoes... Swift Sand Stalkers patrol these ancient arches.',
+              'Light Pulse stuns shadows and restores solar energy whenever you purify an obelisk.',
+              'Gather all 4 Light Shards to unlock the Eclipse Gate!'
+            ]
+          },
+          {
+            id: 2,
+            name: 'Chapter III: Throne of the Tempest',
+            desc: 'Epic Boss Battle beneath the solar eclipse — defeat the Dune Colossus!',
+            speaker: 'Siraj',
+            lines: [
+              'The Throne of the Tempest... The Dune Colossus guards the final shard beneath the eclipse!',
+              'Dash through its shockwave rings and unleash Light Pulse close to its crystal heart.',
+              'Let us restore the light to the Forgotten Oasis!'
+            ]
+          }
+        ]
+      }
+    };
+
+    const STORAGE_KEY = 'siraj_oasis_save_v1';
+    const saveState = {
+      lang: 'ar',
+      unlockedChapter: 0,
+      bestScore: 0,
+      musicOn: true,
+      sfxOn: true,
+      touchMode: 'auto'
+    };
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) Object.assign(saveState, JSON.parse(raw));
+      } catch (e) {}
+    }
+    function writeSave() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveState));
+      } catch (e) {}
+    }
+    loadSave();
+
+    const AudioEngine = (() => {
+      let ctx = null;
+      let masterGain = null;
+      let musicGain = null;
+      let sfxGain = null;
+      let musicTimer = null;
+      let droneOsc1 = null;
+      let droneOsc2 = null;
+      let mode = 'title';
+      let muted = false;
+
+      const HIJAZ = [146.83, 155.56, 185.00, 196.00, 220.00, 233.08, 277.18, 293.66, 311.13, 369.99, 440.00];
+      const VICTORY_SCALE = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33];
+
+      function init() {
+        if (ctx) {
+          if (ctx.state === 'suspended') ctx.resume();
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        ctx = new AudioCtx();
+        masterGain = ctx.createGain();
+        musicGain = ctx.createGain();
+        sfxGain = ctx.createGain();
+        masterGain.gain.value = muted ? 0 : 0.75;
+        musicGain.gain.value = saveState.musicOn ? 0.28 : 0;
+        sfxGain.gain.value = saveState.sfxOn ? 0.55 : 0;
+        musicGain.connect(masterGain);
+        sfxGain.connect(masterGain);
+        masterGain.connect(ctx.destination);
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 340;
+        filter.connect(musicGain);
+
+        droneOsc1 = ctx.createOscillator();
+        droneOsc1.type = 'triangle';
+        droneOsc1.frequency.value = 73.42;
+        const dGain1 = ctx.createGain();
+        dGain1.gain.value = 0.24;
+        droneOsc1.connect(dGain1);
+        dGain1.connect(filter);
+        droneOsc1.start();
+
+        droneOsc2 = ctx.createOscillator();
+        droneOsc2.type = 'sine';
+        droneOsc2.frequency.value = 110.0;
+        const dGain2 = ctx.createGain();
+        dGain2.gain.value = 0.14;
+        droneOsc2.connect(dGain2);
+        dGain2.connect(filter);
+        droneOsc2.start();
+
+        startSequencer();
+      }
+
+      function startSequencer() {
+        if (musicTimer) clearInterval(musicTimer);
+        let step = 0;
+        musicTimer = setInterval(() => {
+          if (!ctx || ctx.state !== 'running' || muted || !saveState.musicOn) return;
+          if (mode === 'boss') {
+            if (step % 2 === 0) playTone(73.42, 'sawtooth', 0.16, 0.14, musicGain, 260);
+            if (step % 3 === 0 || step % 4 === 1) {
+              const f = HIJAZ[(step * 3 + 2) % HIJAZ.length];
+              playPluck(f, 0.35, 0.16, musicGain);
+            }
+          } else if (mode === 'victory') {
+            if (step % 2 === 0) {
+              const f = VICTORY_SCALE[step % VICTORY_SCALE.length];
+              playPluck(f, 0.7, 0.18, musicGain);
+            }
+          } else {
+            if (step % 3 === 0 && Math.random() > 0.22) {
+              const idx = [0, 1, 2, 3, 4, 5, 7, 8, 9][Math.floor(Math.random() * 9)];
+              playPluck(HIJAZ[idx], 0.9, 0.14, musicGain);
+            }
+            if (step % 8 === 0) playTone(146.83, 'sine', 0.8, 0.08, musicGain, 500);
+          }
+          step++;
+        }, 310);
+      }
+
+      function playPluck(freq, dur, vol, dest) {
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const filt = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        filt.type = 'lowpass';
+        filt.frequency.setValueAtTime(freq * 4.5, now);
+        filt.frequency.exponentialRampToValueAtTime(freq * 1.1, now + dur);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(vol, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        osc.connect(filt); filt.connect(g); g.connect(dest);
+        osc.start(now); osc.stop(now + dur + 0.02);
+      }
+
+      function playTone(freq, type, dur, vol, dest, cutoff = 1800) {
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const filt = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        filt.type = 'lowpass';
+        filt.frequency.value = cutoff;
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(vol, now + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(filt); filt.connect(g); g.connect(dest);
+        osc.start(now); osc.stop(now + dur + 0.02);
+      }
+
+      function sfx(name) {
+        if (!ctx || muted || !saveState.sfxOn) return;
+        if (ctx.state === 'suspended') ctx.resume();
+        const now = ctx.currentTime;
+        if (name === 'click') {
+          playPluck(587.33, 0.12, 0.18, sfxGain);
+        } else if (name === 'dash') {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(860, now + 0.16);
+          g.gain.setValueAtTime(0.28, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(g); g.connect(sfxGain);
+          osc.start(now); osc.stop(now + 0.24);
+        } else if (name === 'pulse') {
+          playTone(110, 'sine', 0.42, 0.35, sfxGain, 320);
+          [293.66, 440, 587.33].forEach((f, i) => setTimeout(() => playPluck(f, 0.5, 0.2, sfxGain), i * 35));
+        } else if (name === 'shard') {
+          [369.99, 440, 587.33, 739.99].forEach((f, i) => setTimeout(() => playPluck(f, 0.55, 0.24, sfxGain), i * 60));
+        } else if (name === 'obelisk') {
+          [293.66, 369.99, 440, 587.33, 880].forEach((f, i) => setTimeout(() => playPluck(f, 0.75, 0.22, sfxGain), i * 55));
+        } else if (name === 'hurt') {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.28);
+          g.gain.setValueAtTime(0.32, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.connect(g); g.connect(sfxGain);
+          osc.start(now); osc.stop(now + 0.32);
+        } else if (name === 'bossSlam') {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(95, now);
+          osc.frequency.exponentialRampToValueAtTime(28, now + 0.55);
+          g.gain.setValueAtTime(0.45, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+          osc.connect(g); g.connect(sfxGain);
+          osc.start(now); osc.stop(now + 0.62);
+        } else if (name === 'bossHit') {
+          playTone(220, 'square', 0.18, 0.25, sfxGain, 900);
+          playPluck(659.25, 0.38, 0.25, sfxGain);
+        } else if (name === 'victory') {
+          [293.66, 369.99, 440, 587.33, 739.99, 880].forEach((f, i) => setTimeout(() => playPluck(f, 0.9, 0.26, sfxGain), i * 110));
+        }
+      }
+
+      function setMode(m) { mode = m; }
+      function toggleMute() {
+        muted = !muted;
+        if (masterGain && ctx) masterGain.gain.setTargetAtTime(muted ? 0 : 0.75, ctx.currentTime, 0.04);
+        return muted;
+      }
+      function updateVolumes() {
+        if (!ctx) return;
+        musicGain.gain.setTargetAtTime(saveState.musicOn ? 0.28 : 0, ctx.currentTime, 0.05);
+        sfxGain.gain.setTargetAtTime(saveState.sfxOn ? 0.55 : 0, ctx.currentTime, 0.05);
+      }
+      function isMuted() { return muted; }
+
+      return { init, sfx, setMode, toggleMute, updateVolumes, isMuted };
+    })();
+
+    function createSandTexture(baseHex, rippleHex) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = baseHex;
+      g.fillRect(0, 0, 256, 256);
+      g.strokeStyle = rippleHex;
+      g.lineWidth = 2;
+      for (let y = 0; y < 256; y += 12) {
+        g.beginPath();
+        for (let x = 0; x <= 256; x += 16) {
+          const yy = y + Math.sin((x / 256) * Math.PI * 2) * 3;
+          if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+        }
+        g.stroke();
+      }
+      for (let i = 0; i < 900; i++) {
+        g.fillStyle = i % 2 === 0 ? 'rgba(255,245,220,0.06)' : 'rgba(20,10,5,0.06)';
+        g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(18, 18);
+      return tex;
+    }
+
+    function createRuneStoneTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#3b2e26';
+      g.fillRect(0, 0, 128, 256);
+      g.strokeStyle = '#f5b942';
+      g.lineWidth = 3;
+      g.strokeRect(12, 12, 104, 232);
+      g.beginPath();
+      g.moveTo(64, 48); g.lineTo(92, 128); g.lineTo(64, 208); g.lineTo(36, 128); g.closePath();
+      g.stroke();
+      g.beginPath();
+      g.arc(64, 128, 18, 0, Math.PI * 2);
+      g.stroke();
+      return new THREE.CanvasTexture(c);
+    }
+
+    const container = document.getElementById('game-container');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.5, 280);
+
+    let worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    const hemiLight = new THREE.HemisphereLight(0xffd28a, 0x2a1d28, 0.85);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffe0a3, 1.35);
+    dirLight.position.set(28, 46, 22);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 5;
+    dirLight.shadow.camera.far = 140;
+    const d = 48;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    const runeTex = createRuneStoneTexture();
+
+    let currentArenaRadius = 42;
+    let isBossArena = false;
+    function getTerrainHeight(x, z) {
+      if (isBossArena) {
+        const dist = Math.hypot(x, z);
+        return dist > 26 ? (dist - 26) * 0.25 : 0;
+      }
+      return Math.sin(x * 0.085) * Math.cos(z * 0.085) * 1.45 + Math.sin(x * 0.18 + z * 0.12) * 0.45;
+    }
+
+    function buildHeroMesh() {
+      const group = new THREE.Group();
+      const tunicMat = new THREE.MeshStandardMaterial({ color: 0x1a1526, roughness: 0.75 });
+      const tunic = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.52, 1.15, 10), tunicMat);
+      tunic.position.y = 0.72; tunic.castShadow = true;
+      group.add(tunic);
+
+      const cloakMat = new THREE.MeshStandardMaterial({ color: 0xd98a2b, roughness: 0.55, metalness: 0.25 });
+      const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.68, 1.12, 10, 1, true), cloakMat);
+      cloak.position.y = 0.85; cloak.castShadow = true;
+      group.add(cloak);
+
+      const mantle = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.11, 8, 14), new THREE.MeshStandardMaterial({ color: 0xf5b942, metalness: 0.55, roughness: 0.35 }));
+      mantle.rotation.x = Math.PI / 2; mantle.position.y = 1.3;
+      group.add(mantle);
+
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), cloakMat);
+      hood.position.y = 1.62; hood.castShadow = true;
+      group.add(hood);
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.06, 0.08), eyeMat);
+      eyeL.position.set(-0.11, 1.63, 0.29);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.11;
+      group.add(eyeL, eyeR);
+
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x261d30, roughness: 0.8 });
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.45, 0.18), legMat);
+      legL.position.set(-0.18, 0.22, 0);
+      const legR = legL.clone(); legR.position.x = 0.18;
+      group.add(legL, legR);
+
+      const scarfSegments = [];
+      const scarfMat = new THREE.MeshStandardMaterial({ color: 0xc23b2b, emissive: 0x4a120a, roughness: 0.6 });
+      for (let i = 0; i < 5; i++) {
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(0.22 - i * 0.025, 0.06, 0.34), scarfMat);
+        seg.position.set(0, 1.32 - i * 0.06, -0.32 - i * 0.28);
+        group.add(seg);
+        scarfSegments.push(seg);
+      }
+
+      const lanternPivot = new THREE.Group();
+      lanternPivot.position.y = 1.45;
+      const lanternCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshBasicMaterial({ color: 0xffe89c }));
+      lanternCore.position.set(0.95, 0.1, 0);
+      const lanternRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.03, 6, 18), new THREE.MeshBasicMaterial({ color: 0xf5b942 }));
+      lanternRing.position.copy(lanternCore.position);
+      const lanternLight = new THREE.PointLight(0xffc966, 2.2, 16);
+      lanternLight.position.copy(lanternCore.position);
+      lanternPivot.add(lanternCore, lanternRing, lanternLight);
+      group.add(lanternPivot);
+
+      return { group, legL, legR, scarfSegments, lanternPivot, lanternRing, lanternLight };
+    }
+
+    function buildPalmTree(x, z) {
+      const palm = new THREE.Group();
+      palm.position.set(x, getTerrainHeight(x, z), z);
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.9 });
+      let curY = 0, curX = 0;
+      for (let i = 0; i < 6; i++) {
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.22 - i * 0.02, 0.28 - i * 0.02, 0.95, 7), trunkMat);
+        seg.position.set(curX, curY + 0.45, 0);
+        seg.rotation.z = -0.07 * i;
+        seg.castShadow = true;
+        palm.add(seg);
+        curY += 0.85; curX += 0.09 * i;
+      }
+      const frondMat = new THREE.MeshStandardMaterial({ color: 0x2e6f56, roughness: 0.75, side: THREE.DoubleSide });
+      const crown = new THREE.Group();
+      crown.position.set(curX, curY, 0);
+      for (let f = 0; f < 7; f++) {
+        const frond = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.6, 4), frondMat);
+        frond.scale.set(1, 1, 0.25);
+        frond.rotation.z = -Math.PI / 2.6;
+        const wrap = new THREE.Group();
+        wrap.rotation.y = (f / 7) * Math.PI * 2;
+        frond.position.set(1.2, 0.1, 0);
+        wrap.add(frond);
+        crown.add(wrap);
+      }
+      palm.add(crown);
+      palm.rotation.y = Math.random() * Math.PI * 2;
+      worldGroup.add(palm);
+      return palm;
+    }
+
+    function buildArabianArch(x, z, rotY, colorHex) {
+      const arch = new THREE.Group();
+      arch.position.set(x, getTerrainHeight(x, z), z);
+      arch.rotation.y = rotY;
+      const stoneMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.85 });
+      const pL = new THREE.Mesh(new THREE.BoxGeometry(1.1, 5.2, 1.1), stoneMat);
+      pL.position.set(-2.3, 2.6, 0); pL.castShadow = true; pL.receiveShadow = true;
+      const pR = pL.clone(); pR.position.x = 2.3;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(6.0, 1.1, 1.3), stoneMat);
+      top.position.set(0, 5.5, 0); top.castShadow = true;
+      const crest = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.4, 4), new THREE.MeshStandardMaterial({ color: 0xf5b942, metalness: 0.5, roughness: 0.4 }));
+      crest.position.set(0, 6.7, 0); crest.rotation.y = Math.PI / 4;
+      arch.add(pL, pR, top, crest);
+      worldGroup.add(arch);
+      return { x, z, radius: 1.2 };
+    }
+
+    function buildObelisk(x, z) {
+      const g = new THREE.Group();
+      g.position.set(x, getTerrainHeight(x, z), z);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 4.4, 4), new THREE.MeshStandardMaterial({ map: runeTex, roughness: 0.7 }));
+      body.position.y = 2.2; body.castShadow = true; body.receiveShadow = true;
+      const capMat = new THREE.MeshBasicMaterial({ color: 0xa855f7 });
+      const cap = new THREE.Mesh(new THREE.OctahedronGeometry(0.6, 0), capMat);
+      cap.position.y = 5.1;
+      const auraRing = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.85, 24), new THREE.MeshBasicMaterial({ color: 0xa855f7, side: THREE.DoubleSide, transparent: true, opacity: 0.6 }));
+      auraRing.rotation.x = -Math.PI / 2; auraRing.position.y = 0.15;
+      g.add(body, cap, auraRing);
+      worldGroup.add(g);
+      return { group: g, cap, capMat, auraRing, x, z, purified: false };
+    }
+
+    function buildLightShard(x, z) {
+      const g = new THREE.Group();
+      const y = getTerrainHeight(x, z);
+      g.position.set(x, y + 1.5, z);
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xf5b942, emissiveIntensity: 0.9, metalness: 0.3, roughness: 0.15 }));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.05, 8, 24), new THREE.MeshBasicMaterial({ color: 0x2dd4bf }));
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.55, 16, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xf5b942, transparent: true, opacity: 0.18, side: THREE.DoubleSide }));
+      beam.position.y = 7.5;
+      g.add(crystal, ring, beam);
+      worldGroup.add(g);
+      return { group: g, crystal, ring, x, z, collected: false, baseY: y + 1.5 };
+    }
+
+    function buildPortal(x, z) {
+      const g = new THREE.Group();
+      g.position.set(x, getTerrainHeight(x, z), z);
+      const outer = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.24, 10, 32), new THREE.MeshStandardMaterial({ color: 0xf5b942, emissive: 0xd97706, emissiveIntensity: 0.6, metalness: 0.6, roughness: 0.3 }));
+      outer.position.y = 2.8;
+      const inner = new THREE.Mesh(new THREE.CircleGeometry(2.35, 24), new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+      inner.position.y = 2.8;
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 2.2, 24, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
+      beam.position.y = 12;
+      g.add(outer, inner, beam);
+      g.visible = false;
+      worldGroup.add(g);
+      return { group: g, outer, inner, x, z, open: false };
+    }
+
+    function buildEnemy(type, x, z) {
+      const g = new THREE.Group();
+      g.position.set(x, getTerrainHeight(x, z) + 1.3, z);
+      if (type === 'drone') {
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.65, 0), new THREE.MeshStandardMaterial({ color: 0x1e1629, emissive: 0x4c1d95, roughness: 0.3, metalness: 0.6 }));
+        const r1 = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.06, 6, 20), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff3b3b }));
+        eye.position.z = 0.55;
+        g.add(core, r1, eye);
+        worldGroup.add(g);
+        return { type, group: g, ring: r1, homeX: x, homeZ: z, hp: 2, speed: 5.2, stunTimer: 0, angle: Math.random() * 6.28, alive: true };
+      } else {
+        const body = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.8, 5), new THREE.MeshStandardMaterial({ color: 0x261433, emissive: 0x7e22ce, emissiveIntensity: 0.45, roughness: 0.35 }));
+        body.rotation.x = Math.PI / 2;
+        const crest = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.08, 6, 16), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
+        g.add(body, crest);
+        worldGroup.add(g);
+        return { type, group: g, ring: crest, homeX: x, homeZ: z, hp: 3, speed: 7.4, stunTimer: 0, angle: Math.random() * 6.28, alive: true };
+      }
+    }
+
+    function buildBoss() {
+      const g = new THREE.Group();
+      g.position.set(0, 0, -14);
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x171221, roughness: 0.5, metalness: 0.65 });
+      const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(2.6, 0), darkMat);
+      torso.position.y = 4.2; torso.castShadow = true;
+      const coreMat = new THREE.MeshStandardMaterial({ color: 0xff4d4d, emissive: 0xef4444, emissiveIntensity: 1.2 });
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(1.15, 0), coreMat);
+      core.position.set(0, 4.2, 2.0);
+      const crown = new THREE.Group();
+      crown.position.y = 7.4;
+      for (let i = 0; i < 6; i++) {
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.5, 4), new THREE.MeshStandardMaterial({ color: 0xf5b942, emissive: 0x92400e }));
+        const a = (i / 6) * Math.PI * 2;
+        sp.position.set(Math.cos(a) * 2.1, 0, Math.sin(a) * 2.1);
+        crown.add(sp);
+      }
+      const fistL = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.7, 1.5), darkMat);
+      fistL.position.set(-4.2, 3.0, 1.2); fistL.castShadow = true;
+      const fistR = fistL.clone(); fistR.position.x = 4.2;
+      g.add(torso, core, crown, fistL, fistR);
+      worldGroup.add(g);
+      return { group: g, torso, core, coreMat, crown, fistL, fistR, hp: 100, maxHp: 100, attackTimer: 2.2, phase2: false, hitFlash: 0, alive: true };
+    }
+
+    const activeFX = [];
+    function spawnBurst(pos, colorHex, count = 16, speed = 8) {
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 }));
+        m.position.copy(pos);
+        const theta = Math.random() * Math.PI * 2;
+        worldGroup.add(m);
+        activeFX.push({
+          kind: 'particle', mesh: m,
+          vx: Math.cos(theta) * (speed * (0.4 + Math.random() * 0.8)),
+          vy: 2 + Math.random() * 5,
+          vz: Math.sin(theta) * (speed * (0.4 + Math.random() * 0.8)),
+          life: 0.7 + Math.random() * 0.4, maxLife: 1.0
+        });
+      }
+    }
+
+    function spawnShockwave(x, z, colorHex, maxRadius, speed, isHazard) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.15, 32), new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, getTerrainHeight(x, z) + 0.25, z);
+      worldGroup.add(ring);
+      activeFX.push({ kind: 'shockwave', mesh: ring, x, z, radius: 1, maxRadius, speed, isHazard, hitPlayer: false });
+    }
+
+    function spawnBossOrb(x, z, vx, vz) {
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 10), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
+      orb.position.set(x, 1.4, z);
+      worldGroup.add(orb);
+      activeFX.push({ kind: 'orb', mesh: orb, vx, vz, life: 5.5 });
+    }
+
+    let gameState = 'title';
+    let currentChapter = 0;
+    let hero = null;
+    let heroPos = new THREE.Vector3(0, 0, 14);
+    let heroRotY = Math.PI;
+    let heroHp = 5;
+    let maxHp = 5;
+    let solarEnergy = 100;
+    let dashTimer = 0;
+    let dashCooldown = 0;
+    let dashDir = new THREE.Vector3(0, 0, -1);
+    let invulnTimer = 0;
+    let pulseCooldown = 0;
+    let score = 0;
+    let combo = 1;
+    let comboTimer = 0;
+    let chapterTime = 0;
+    let shardsCollected = 0;
+    let shardsTotal = 3;
+
+    let shards = [];
+    let obelisks = [];
+    let enemies = [];
+    let portal = null;
+    let boss = null;
+    let ambientDust = null;
+    let sunMesh = null;
+
+    function clearWorld() {
+      while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
+      shards = []; obelisks = []; enemies = []; activeFX.length = 0; portal = null; boss = null;
+    }
+
+    function loadChapter(idx, showIntro = true) {
+      clearWorld();
+      currentChapter = idx;
+      isBossArena = (idx === 2);
+      currentArenaRadius = isBossArena ? 29 : 40;
+      heroHp = maxHp; solarEnergy = 100;
+      dashTimer = 0; dashCooldown = 0; invulnTimer = 0; pulseCooldown = 0;
+      chapterTime = 0; shardsCollected = 0;
+
+      const themes = [
+        { sky: 0x261524, fog: 0x3b1f2b, sand: '#c98a4b', ripple: '#a86a32', sun: 0xffc864, arch: 0xb07c4f, hemiSky: 0xffd28a },
+        { sky: 0x0f172a, fog: 0x162238, sand: '#5c5570', ripple: '#453e59', sun: 0x38bdf8, arch: 0x475569, hemiSky: 0x93c5fd },
+        { sky: 0x09070f, fog: 0x180e24, sand: '#2a2233', ripple: '#1c1524', sun: 0xef4444, arch: 0x31263d, hemiSky: 0xfca5a5 }
+      ];
+      const th = themes[idx];
+      scene.background = new THREE.Color(th.sky);
+      scene.fog = new THREE.FogExp2(th.fog, 0.0155);
+      hemiLight.color.setHex(th.hemiSky);
+
+      const geo = new THREE.PlaneGeometry(120, 120, 48, 48);
+      geo.rotateX(-Math.PI / 2);
+      const posAttr = geo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        posAttr.setY(i, getTerrainHeight(posAttr.getX(i), posAttr.getZ(i)));
+      }
+      geo.computeVertexNormals();
+      const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: createSandTexture(th.sand, th.ripple), roughness: 0.92, metalness: 0.05 }));
+      terrain.receiveShadow = true;
+      worldGroup.add(terrain);
+
+      sunMesh = new THREE.Group();
+      sunMesh.add(new THREE.Mesh(new THREE.CircleGeometry(14, 32), new THREE.MeshBasicMaterial({ color: th.sun })));
+      if (idx === 2) {
+        const eclipseCore = new THREE.Mesh(new THREE.CircleGeometry(12.2, 32), new THREE.MeshBasicMaterial({ color: 0x07050c }));
+        eclipseCore.position.z = 0.2;
+        sunMesh.add(eclipseCore);
+      }
+      sunMesh.position.set(0, 34, -85);
+      worldGroup.add(sunMesh);
+
+      const starGeo = new THREE.BufferGeometry();
+      const starPos = [];
+      for (let i = 0; i < 240; i++) starPos.push((Math.random() - 0.5) * 200, 18 + Math.random() * 65, (Math.random() - 0.5) * 200);
+      starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+      worldGroup.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfff3d6, size: 0.65, transparent: true, opacity: 0.85 })));
+
+      const dustGeo = new THREE.BufferGeometry();
+      const dustPos = [];
+      for (let i = 0; i < 160; i++) dustPos.push((Math.random() - 0.5) * 80, 1 + Math.random() * 14, (Math.random() - 0.5) * 80);
+      dustGeo.setAttribute('position', new THREE.Float32BufferAttribute(dustPos, 3));
+      ambientDust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: idx === 2 ? 0xf59e0b : 0xffe08a, size: 0.35, transparent: true, opacity: 0.7 }));
+      worldGroup.add(ambientDust);
+
+      hero = buildHeroMesh();
+      heroPos.set(0, getTerrainHeight(0, 16), 16);
+      hero.group.position.copy(heroPos);
+      heroRotY = Math.PI;
+      worldGroup.add(hero.group);
+
+      if (idx === 0) {
+        shardsTotal = 3;
+        buildArabianArch(0, 6, 0, th.arch);
+        buildArabianArch(-18, -8, Math.PI / 4, th.arch);
+        buildArabianArch(18, -8, -Math.PI / 4, th.arch);
+        [[-14, 14], [14, 14], [-24, 4], [24, 6], [-10, -24], [12, -22]].forEach(([x, z]) => buildPalmTree(x, z));
+        obelisks.push(buildObelisk(-12, -4), buildObelisk(12, -4));
+        shards.push(buildLightShard(-20, -14), buildLightShard(20, -14), buildLightShard(0, -26));
+        enemies.push(buildEnemy('drone', -14, -10), buildEnemy('drone', 14, -10), buildEnemy('drone', 0, -18));
+        portal = buildPortal(0, -32);
+      } else if (idx === 1) {
+        shardsTotal = 4;
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          buildArabianArch(Math.cos(a) * 22, Math.sin(a) * 22, -a + Math.PI / 2, th.arch);
+        }
+        [[-28, 12], [28, 12], [-26, -18], [26, -18]].forEach(([x, z]) => buildPalmTree(x, z));
+        obelisks.push(buildObelisk(-10, 0), buildObelisk(10, 0), buildObelisk(0, -14));
+        shards.push(buildLightShard(-25, -6), buildLightShard(25, -6), buildLightShard(-14, -26), buildLightShard(14, -26));
+        enemies.push(buildEnemy('drone', -16, -2), buildEnemy('drone', 16, -2), buildEnemy('stalker', -10, -18), buildEnemy('stalker', 10, -18));
+        portal = buildPortal(0, -32);
+      } else {
+        shardsTotal = 1;
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * Math.PI * 2;
+          buildArabianArch(Math.cos(a) * 29, Math.sin(a) * 29, -a + Math.PI / 2, th.arch);
+        }
+        obelisks.push(buildObelisk(-16, 4), buildObelisk(16, 4));
+        boss = buildBoss();
+      }
+
+      updateHUD();
+      document.getElementById('boss-bar-wrap').classList.toggle('active', isBossArena);
+      AudioEngine.setMode(isBossArena ? 'boss' : 'explore');
+
+      if (showIntro) startDialogue(idx);
+      else { gameState = 'playing'; showHUD(true); }
+    }
+
+    let dialogueLines = [];
+    let dialogueIdx = 0;
+
+    function startDialogue(chIdx) {
+      const meta = I18N[saveState.lang].chaptersMeta[chIdx];
+      dialogueLines = meta.lines;
+      dialogueIdx = 0;
+      document.getElementById('dialogue-speaker').textContent = meta.speaker;
+      document.getElementById('dialogue-chapter').textContent = meta.name;
+      document.getElementById('dialogue-text').textContent = dialogueLines[0];
+      document.getElementById('dialogue-box').classList.add('active');
+      gameState = 'dialogue';
+      showHUD(true);
+    }
+
+    function advanceDialogue() {
+      AudioEngine.sfx('click');
+      dialogueIdx++;
+      if (dialogueIdx >= dialogueLines.length) {
+        document.getElementById('dialogue-box').classList.remove('active');
+        gameState = 'playing';
+      } else {
+        document.getElementById('dialogue-text').textContent = dialogueLines[dialogueIdx];
+      }
+    }
+
+    function skipDialogue() {
+      AudioEngine.sfx('click');
+      document.getElementById('dialogue-box').classList.remove('active');
+      gameState = 'playing';
+    }
+
+    const keys = {};
+    const joyVec = { x: 0, y: 0 };
+    let joyPointerId = null;
+
+    window.addEventListener('keydown', (e) => {
+      AudioEngine.init();
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (gameState === 'dialogue' && (k === 'enter' || k === ' ')) {
+        e.preventDefault(); advanceDialogue(); return;
+      }
+      if (k === 'escape' || k === 'p') {
+        if (gameState === 'playing') pauseGame();
+        else if (gameState === 'paused') resumeGame();
+        return;
+      }
+      if (gameState !== 'playing') return;
+      if (k === ' ') { e.preventDefault(); triggerDash(); }
+      if (k === 'e' || k === 'j' || k === 'shift') triggerPulse();
+    });
+
+    window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      AudioEngine.init();
+      if (gameState === 'playing' && e.pointerType === 'mouse' && e.button === 0) triggerPulse();
+    });
+
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    const maxJoyDist = 42;
+
+    joyZone.addEventListener('pointerdown', (e) => {
+      AudioEngine.init();
+      joyPointerId = e.pointerId;
+      joyZone.setPointerCapture(e.pointerId);
+      updateJoystick(e);
+    });
+    joyZone.addEventListener('pointermove', (e) => { if (e.pointerId === joyPointerId) updateJoystick(e); });
+    const resetJoy = (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      joyPointerId = null; joyVec.x = 0; joyVec.y = 0;
+      joyKnob.style.transform = 'translate(-50%, -50%)';
+    };
+    joyZone.addEventListener('pointerup', resetJoy);
+    joyZone.addEventListener('pointercancel', resetJoy);
+
+    function updateJoystick(e) {
+      const r = joyZone.getBoundingClientRect();
+      let dx = e.clientX - (r.left + r.width / 2);
+      let dy = e.clientY - (r.top + r.height / 2);
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxJoyDist) { dx = (dx / dist) * maxJoyDist; dy = (dy / dist) * maxJoyDist; }
+      joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      joyVec.x = dx / maxJoyDist;
+      joyVec.y = dy / maxJoyDist;
+    }
+
+    document.getElementById('btn-touch-dash').addEventListener('pointerdown', (e) => { e.preventDefault(); AudioEngine.init(); if (gameState === 'playing') triggerDash(); });
+    document.getElementById('btn-touch-pulse').addEventListener('pointerdown', (e) => { e.preventDefault(); AudioEngine.init(); if (gameState === 'playing') triggerPulse(); });
+
+    function isTouchDevice() { return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0); }
+
+    function refreshTouchVisibility() {
+      const shouldShow = (gameState === 'playing') && (saveState.touchMode === 'on' || (saveState.touchMode === 'auto' && isTouchDevice()));
+      document.getElementById('touch-controls').classList.toggle('active', shouldShow);
+    }
+
+    function triggerDash() {
+      if (dashCooldown > 0 || solarEnergy < 22) return;
+      solarEnergy = Math.max(0, solarEnergy - 22);
+      dashTimer = 0.22; dashCooldown = 0.55; invulnTimer = Math.max(invulnTimer, 0.34);
+      dashDir.set(Math.sin(heroRotY), 0, Math.cos(heroRotY)).normalize();
+      AudioEngine.sfx('dash');
+      spawnBurst(heroPos.clone().add(new THREE.Vector3(0, 1, 0)), 0xffe08a, 10, 5);
+    }
+
+    function triggerPulse() {
+      if (pulseCooldown > 0 || solarEnergy < 28) return;
+      solarEnergy = Math.max(0, solarEnergy - 28);
+      pulseCooldown = 0.5;
+      AudioEngine.sfx('pulse');
+      spawnShockwave(heroPos.x, heroPos.z, 0x2dd4bf, 8.8, 22, false);
+      spawnBurst(heroPos.clone().add(new THREE.Vector3(0, 1.2, 0)), 0x2dd4bf, 14, 7);
+
+      obelisks.forEach((ob) => {
+        if (!ob.purified && Math.hypot(ob.x - heroPos.x, ob.z - heroPos.z) < 8.5) {
+          ob.purified = true;
+          ob.capMat.color.setHex(0xffe08a);
+          ob.auraRing.material.color.setHex(0xf5b942);
+          solarEnergy = Math.min(100, solarEnergy + 45);
+          heroHp = Math.min(maxHp, heroHp + 1);
+          addScore(250);
+          AudioEngine.sfx('obelisk');
+          flashScreen('purify');
+          showToast(I18N[saveState.lang].toastObelisk);
+          spawnBurst(new THREE.Vector3(ob.x, getTerrainHeight(ob.x, ob.z) + 3.5, ob.z), 0xf5b942, 22, 9);
+        }
+      });
+
+      enemies.forEach((en) => {
+        if (!en.alive) return;
+        if (Math.hypot(en.group.position.x - heroPos.x, en.group.position.z - heroPos.z) < 8.6) {
+          en.hp -= 1; en.stunTimer = 1.6;
+          spawnBurst(en.group.position, 0xef4444, 12, 7);
+          if (en.hp <= 0) { en.alive = false; en.group.visible = false; addScore(180); solarEnergy = Math.min(100, solarEnergy + 20); }
+          else addScore(60);
+        }
+      });
+
+      if (boss && boss.alive && Math.hypot(boss.group.position.x - heroPos.x, boss.group.position.z - heroPos.z) < 10.2) {
+        boss.hp = Math.max(0, boss.hp - 12);
+        boss.hitFlash = 0.25;
+        addScore(220);
+        AudioEngine.sfx('bossHit');
+        showToast(I18N[saveState.lang].toastBossHit);
+        spawnBurst(boss.group.position.clone().add(new THREE.Vector3(0, 4, 0)), 0xffe08a, 24, 11);
+        if (!boss.phase2 && boss.hp <= 50 && boss.hp > 0) {
+          boss.phase2 = true;
+          showToast(I18N[saveState.lang].toastBossPhase2);
+          AudioEngine.sfx('bossSlam');
+        }
+        if (boss.hp <= 0) {
+          boss.alive = false; boss.group.visible = false; shardsCollected = 1;
+          spawnBurst(boss.group.position.clone().add(new THREE.Vector3(0, 4, 0)), 0xf5b942, 48, 16);
+          AudioEngine.sfx('victory');
+          completeChapter();
+        }
+      }
+      updateHUD();
+    }
+
+    function damagePlayer() {
+      if (invulnTimer > 0 || gameState !== 'playing') return;
+      heroHp--; invulnTimer = 1.25; combo = 1;
+      AudioEngine.sfx('hurt'); flashScreen('hurt'); updateHUD();
+      if (heroHp <= 0) triggerDefeat();
+    }
+
+    function addScore(pts) { score += pts * combo; combo = Math.min(5, combo + 1); comboTimer = 5.0; }
+    function formatTime(sec) { const m = Math.floor(sec / 60), s = Math.floor(sec % 60); return `${m}:${s < 10 ? '0' : ''}${s}`; }
+    function computeRank() { return (heroHp >= 4 && chapterTime < 75) ? 'S' : (heroHp >= 3 ? 'A' : 'B'); }
+
+    function completeChapter() {
+      gameState = 'result'; showHUD(false);
+      if (currentChapter + 1 > saveState.unlockedChapter && currentChapter < 2) saveState.unlockedChapter = currentChapter + 1;
+      if (score > saveState.bestScore) saveState.bestScore = score;
+      writeSave();
+
+      const t = I18N[saveState.lang];
+      const isFinal = currentChapter === 2;
+      if (isFinal) { AudioEngine.setMode('victory'); scene.background = new THREE.Color(0x3a2414); scene.fog = new THREE.FogExp2(0x4f3218, 0.01); }
+      document.getElementById('result-title').textContent = isFinal ? t.victoryTitle : t.chClearedTitle;
+      document.getElementById('result-desc').textContent = isFinal ? t.victoryDesc : t.chClearedDesc;
+      document.getElementById('res-score').textContent = score;
+      document.getElementById('res-time').textContent = formatTime(chapterTime);
+      document.getElementById('res-rank').textContent = computeRank();
+
+      const primaryBtn = document.getElementById('btn-result-primary');
+      primaryBtn.textContent = isFinal ? t.playAgain : t.nextChapter;
+      primaryBtn.dataset.action = isFinal ? 'replayAll' : 'next';
+      document.getElementById('result-modal').classList.add('active');
+    }
+
+    function triggerDefeat() {
+      gameState = 'result'; showHUD(false);
+      const t = I18N[saveState.lang];
+      document.getElementById('result-title').textContent = t.defeatTitle;
+      document.getElementById('result-desc').textContent = t.defeatDesc;
+      document.getElementById('res-score').textContent = score;
+      document.getElementById('res-time').textContent = formatTime(chapterTime);
+      document.getElementById('res-rank').textContent = '—';
+      const primaryBtn = document.getElementById('btn-result-primary');
+      primaryBtn.textContent = t.retryChapter;
+      primaryBtn.dataset.action = 'retry';
+      document.getElementById('result-modal').classList.add('active');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function flashScreen(cls) {
+      const fx = document.getElementById('screen-fx');
+      fx.classList.remove('hurt', 'purify'); void fx.offsetWidth; fx.classList.add(cls);
+      setTimeout(() => fx.classList.remove(cls), 320);
+    }
+
+    function showHUD(visible) {
+      document.getElementById('hud').classList.toggle('active', visible);
+      document.getElementById('compass').classList.toggle('active', visible);
+      refreshTouchVisibility();
+    }
+
+    function updateHUD() {
+      const heartsEl = document.getElementById('hud-hearts');
+      heartsEl.innerHTML = '';
+      for (let i = 0; i < maxHp; i++) {
+        const orb = document.createElement('div');
+        orb.className = 'heart-orb' + (i >= heroHp ? ' empty' : '');
+        heartsEl.appendChild(orb);
+      }
+      const pct = Math.round(solarEnergy);
+      document.getElementById('hud-energy-pct').textContent = pct + '%';
+      document.getElementById('hud-energy-fill').style.width = pct + '%';
+      document.getElementById('hud-shards').textContent = `${shardsCollected}/${shardsTotal}`;
+      document.getElementById('hud-score').textContent = score;
+
+      const t = I18N[saveState.lang];
+      const objEl = document.getElementById('hud-objective');
+      if (isBossArena) {
+        objEl.textContent = t.objBoss;
+        if (boss) {
+          const hpPct = Math.round((boss.hp / boss.maxHp) * 100);
+          document.getElementById('boss-hp-fill').style.width = hpPct + '%';
+          document.getElementById('boss-hp-text').textContent = hpPct + '%';
+        }
+      } else if (portal && portal.open) objEl.textContent = t.objPortal;
+      else objEl.textContent = t.objCollect(shardsCollected, shardsTotal);
+    }
+
+    let lastTime = performance.now();
+    let animClock = 0;
+    let rafId = null;
+
+    function animate(now) {
+      rafId = requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      animClock += dt;
+
+      if (ambientDust) ambientDust.rotation.y += dt * 0.03;
+
+      if (gameState === 'title') {
+        const camAngle = animClock * 0.16;
+        camera.position.set(Math.sin(camAngle) * 28, 12 + Math.sin(animClock * 0.4) * 1.5, Math.cos(camAngle) * 28);
+        camera.lookAt(0, 3, -4);
+        renderer.render(scene, camera);
+        return;
+      }
+
+      if (gameState === 'playing' && hero) {
+        chapterTime += dt;
+        solarEnergy = Math.min(100, solarEnergy + dt * 13);
+        if (dashCooldown > 0) dashCooldown -= dt;
+        if (pulseCooldown > 0) pulseCooldown -= dt;
+        if (invulnTimer > 0) invulnTimer -= dt;
+        if (comboTimer > 0) { comboTimer -= dt; if (comboTimer <= 0) combo = 1; }
+
+        let ix = joyVec.x, iz = joyVec.y;
+        if (keys['w'] || keys['arrowup']) iz -= 1;
+        if (keys['s'] || keys['arrowdown']) iz += 1;
+        if (keys['a'] || keys['arrowleft']) ix -= 1;
+        if (keys['d'] || keys['arrowright']) ix += 1;
+
+        const mag = Math.hypot(ix, iz);
+        if (dashTimer > 0) {
+          dashTimer -= dt;
+          heroPos.x += dashDir.x * 26 * dt;
+          heroPos.z += dashDir.z * 26 * dt;
+        } else if (mag > 0.08) {
+          const nx = ix / Math.max(1, mag), nz = iz / Math.max(1, mag);
+          heroPos.x += nx * 11.2 * dt;
+          heroPos.z += nz * 11.2 * dt;
+          let diff = Math.atan2(nx, nz) - heroRotY;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          heroRotY += diff * Math.min(1, dt * 14);
+        }
+
+        const distFromCenter = Math.hypot(heroPos.x, heroPos.z);
+        if (distFromCenter > currentArenaRadius) {
+          heroPos.x = (heroPos.x / distFromCenter) * currentArenaRadius;
+          heroPos.z = (heroPos.z / distFromCenter) * currentArenaRadius;
+        }
+
+        heroPos.y = getTerrainHeight(heroPos.x, heroPos.z);
+        hero.group.position.copy(heroPos);
+        hero.group.rotation.y = heroRotY;
+
+        const moving = (mag > 0.08 || dashTimer > 0);
+        hero.legL.rotation.x = moving ? Math.sin(animClock * 16) * 0.65 : 0;
+        hero.legR.rotation.x = moving ? -Math.sin(animClock * 16) * 0.65 : 0;
+        hero.scarfSegments.forEach((seg, i) => {
+          seg.position.x = Math.sin(animClock * 8 - i * 0.9) * (moving ? 0.14 : 0.05) * (i + 1) * 0.4;
+          seg.rotation.y = Math.cos(animClock * 7 - i) * 0.18;
+        });
+        hero.lanternPivot.rotation.y = animClock * 2.1;
+        hero.lanternRing.rotation.x = animClock * 3.2;
+        hero.group.visible = (invulnTimer <= 0 || Math.floor(animClock * 18) % 2 === 0);
+
+        shards.forEach((sh) => {
+          if (sh.collected) return;
+          sh.crystal.rotation.y += dt * 2.2;
+          sh.ring.rotation.x += dt * 1.8; sh.ring.rotation.y += dt * 1.2;
+          sh.group.position.y = sh.baseY + Math.sin(animClock * 3.2) * 0.35;
+          if (Math.hypot(sh.x - heroPos.x, sh.z - heroPos.z) < 2.1) {
+            sh.collected = true; sh.group.visible = false; shardsCollected++;
+            solarEnergy = Math.min(100, solarEnergy + 35); addScore(300);
+            AudioEngine.sfx('shard'); flashScreen('purify');
+            spawnBurst(sh.group.position, 0xffe08a, 24, 10);
+            if (shardsCollected >= shardsTotal && portal) {
+              portal.open = true; portal.group.visible = true;
+              showToast(I18N[saveState.lang].toastPortalOpen);
+            } else showToast(I18N[saveState.lang].toastShard);
+            updateHUD();
+          }
+        });
+
+        if (portal && portal.open) {
+          portal.outer.rotation.z += dt * 1.6;
+          if (Math.hypot(portal.x - heroPos.x, portal.z - heroPos.z) < 2.8) {
+            AudioEngine.sfx('victory'); completeChapter();
+          }
+        }
+
+        enemies.forEach((en) => {
+          if (!en.alive) return;
+          en.ring.rotation.x += dt * 3.5; en.ring.rotation.y += dt * 2.4;
+          if (en.stunTimer > 0) {
+            en.stunTimer -= dt;
+            en.group.position.y = getTerrainHeight(en.group.position.x, en.group.position.z) + 1.2 + Math.sin(animClock * 28) * 0.12;
+            return;
+          }
+          const dx = heroPos.x - en.group.position.x, dz = heroPos.z - en.group.position.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 19) {
+            en.group.position.x += (dx / dist) * en.speed * dt;
+            en.group.position.z += (dz / dist) * en.speed * dt;
+            en.group.lookAt(heroPos.x, en.group.position.y, heroPos.z);
+          } else {
+            en.angle += dt * 1.1;
+            en.group.position.x = en.homeX + Math.cos(en.angle) * 5;
+            en.group.position.z = en.homeZ + Math.sin(en.angle) * 5;
+          }
+          en.group.position.y = getTerrainHeight(en.group.position.x, en.group.position.z) + 1.4 + Math.sin(animClock * 4 + en.angle) * 0.25;
+          if (dist < 1.55) damagePlayer();
+        });
+
+        if (boss && boss.alive) {
+          boss.crown.rotation.y += dt * (boss.phase2 ? 2.6 : 1.2);
+          boss.core.rotation.y -= dt * 2.2;
+          boss.torso.position.y = 4.2 + Math.sin(animClock * 2.4) * 0.35;
+          boss.fistL.position.y = 2.8 + Math.sin(animClock * 3.2) * 0.7;
+          boss.fistR.position.y = 2.8 + Math.cos(animClock * 3.2) * 0.7;
+          if (boss.hitFlash > 0) { boss.hitFlash -= dt; boss.coreMat.emissive.setHex(0xffffff); }
+          else boss.coreMat.emissive.setHex(boss.phase2 ? 0xf59e0b : 0xef4444);
+
+          const bx = heroPos.x - boss.group.position.x, bz = heroPos.z - boss.group.position.z;
+          const bDist = Math.hypot(bx, bz);
+          if (bDist > 8) {
+            const bSpd = boss.phase2 ? 3.8 : 2.4;
+            boss.group.position.x += (bx / bDist) * bSpd * dt;
+            boss.group.position.z += (bz / bDist) * bSpd * dt;
+          }
+          boss.group.lookAt(heroPos.x, boss.group.position.y, heroPos.z);
+          if (bDist < 3.4) damagePlayer();
+
+          boss.attackTimer -= dt;
+          if (boss.attackTimer <= 0) {
+            boss.attackTimer = boss.phase2 ? 2.1 : 3.0;
+            AudioEngine.sfx('bossSlam');
+            spawnShockwave(boss.group.position.x, boss.group.position.z, 0xef4444, 24, boss.phase2 ? 12.5 : 9.5, true);
+            const orbCount = boss.phase2 ? 5 : 3;
+            for (let i = 0; i < orbCount; i++) {
+              const baseA = Math.atan2(bz, bx);
+              const spread = (i - (orbCount - 1) / 2) * 0.36;
+              const spd = boss.phase2 ? 11 : 8.5;
+              spawnBossOrb(boss.group.position.x, boss.group.position.z, Math.cos(baseA + spread) * spd, Math.sin(baseA + spread) * spd);
+            }
+          }
+        }
+
+        for (let i = activeFX.length - 1; i >= 0; i--) {
+          const fx = activeFX[i];
+          if (fx.kind === 'particle') {
+            fx.life -= dt;
+            fx.mesh.position.x += fx.vx * dt; fx.mesh.position.y += fx.vy * dt; fx.mesh.position.z += fx.vz * dt;
+            fx.vy -= 12 * dt;
+            fx.mesh.material.opacity = Math.max(0, fx.life / fx.maxLife);
+            if (fx.life <= 0) { worldGroup.remove(fx.mesh); activeFX.splice(i, 1); }
+          } else if (fx.kind === 'shockwave') {
+            fx.radius += fx.speed * dt;
+            fx.mesh.scale.setScalar(fx.radius);
+            fx.mesh.material.opacity = Math.max(0, 1 - fx.radius / fx.maxRadius);
+            if (fx.isHazard && !fx.hitPlayer && Math.abs(Math.hypot(heroPos.x - fx.x, heroPos.z - fx.z) - fx.radius) < 1.1) {
+              fx.hitPlayer = true; damagePlayer();
+            }
+            if (fx.radius >= fx.maxRadius) { worldGroup.remove(fx.mesh); activeFX.splice(i, 1); }
+          } else if (fx.kind === 'orb') {
+            fx.life -= dt;
+            fx.mesh.position.x += fx.vx * dt; fx.mesh.position.z += fx.vz * dt;
+            if (Math.hypot(fx.mesh.position.x - heroPos.x, fx.mesh.position.z - heroPos.z) < 1.35) {
+              damagePlayer(); worldGroup.remove(fx.mesh); activeFX.splice(i, 1); continue;
+            }
+            if (fx.life <= 0) { worldGroup.remove(fx.mesh); activeFX.splice(i, 1); }
+          }
+        }
+
+        document.getElementById('hud-energy-pct').textContent = Math.round(solarEnergy) + '%';
+        document.getElementById('hud-energy-fill').style.width = Math.round(solarEnergy) + '%';
+        updateCompass();
+      }
+
+      if (hero && gameState !== 'title') {
+        const desiredCam = new THREE.Vector3(heroPos.x, heroPos.y + 11.5, heroPos.z + 14.5);
+        camera.position.lerp(desiredCam, Math.min(1, dt * 6));
+        camera.lookAt(heroPos.x, heroPos.y + 1.6, heroPos.z - 2);
+      }
+      renderer.render(scene, camera);
+    }
+
+    function updateCompass() {
+      let target = null;
+      const t = I18N[saveState.lang];
+      const lbl = document.getElementById('compass-label');
+      if (isBossArena && boss && boss.alive) { target = boss.group.position; lbl.textContent = t.compassBoss; }
+      else if (portal && portal.open) { target = { x: portal.x, z: portal.z }; lbl.textContent = t.compassPortal; }
+      else {
+        let bestD = Infinity;
+        shards.forEach((sh) => {
+          if (sh.collected) return;
+          const d = Math.hypot(sh.x - heroPos.x, sh.z - heroPos.z);
+          if (d < bestD) { bestD = d; target = sh; }
+        });
+        lbl.textContent = t.compassShard;
+      }
+      if (target) {
+        const angle = Math.atan2(target.x - heroPos.x, -(target.z - heroPos.z));
+        document.getElementById('compass-arrow').style.transform = `rotate(${angle}rad)`;
+      }
+    }
+
+    function applyLanguage() {
+      const lang = saveState.lang;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('btn-lang').textContent = lang === 'ar' ? 'EN' : 'عربي';
+      const dict = I18N[lang];
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (typeof dict[key] === 'string') el.textContent = dict[key];
+      });
+      document.getElementById('btn-continue').style.display = saveState.unlockedChapter > 0 ? 'inline-flex' : 'none';
+      refreshSettingsButtons();
+      renderChapterList();
+      if (gameState === 'playing') updateHUD();
+    }
+
+    function refreshSettingsButtons() {
+      const t = I18N[saveState.lang];
+      document.getElementById('btn-toggle-music').textContent = saveState.musicOn ? t.on : t.off;
+      document.getElementById('btn-toggle-sfx').textContent = saveState.sfxOn ? t.on : t.off;
+      const tm = saveState.touchMode;
+      document.getElementById('btn-toggle-touch').textContent = tm === 'auto' ? t.auto : (tm === 'on' ? t.alwaysOn : t.alwaysOff);
+    }
+
+    function renderChapterList() {
+      const list = document.getElementById('chapter-list');
+      list.innerHTML = '';
+      I18N[saveState.lang].chaptersMeta.forEach((ch) => {
+        const locked = ch.id > saveState.unlockedChapter;
+        const btn = document.createElement('button');
+        btn.className = 'chapter-item';
+        btn.disabled = locked;
+        btn.innerHTML = `
+          <div>
+            <div style="font-weight:800; color:var(--gold-bright); font-size:1rem;">${ch.name}</div>
+            <div style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">${ch.desc}</div>
+          </div>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${locked ? '#6b7280' : '#f5b942'}" stroke-width="2">
+            ${locked ? '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>' : '<polygon points="6 4 20 12 6 20 6 4"/>'}
+          </svg>`;
+        btn.addEventListener('click', () => {
+          AudioEngine.init(); AudioEngine.sfx('click');
+          document.getElementById('chapters-modal').classList.remove('active');
+          document.getElementById('title-screen').classList.remove('active');
+          score = 0; loadChapter(ch.id, true);
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    function pauseGame() { gameState = 'paused'; refreshTouchVisibility(); document.getElementById('pause-modal').classList.add('active'); }
+    function resumeGame() { AudioEngine.sfx('click'); document.getElementById('pause-modal').classList.remove('active'); gameState = 'playing'; refreshTouchVisibility(); }
+    function returnToTitle() {
+      AudioEngine.sfx('click');
+      document.getElementById('pause-modal').classList.remove('active');
+      document.getElementById('result-modal').classList.remove('active');
+      document.getElementById('dialogue-box').classList.remove('active');
+      showHUD(false); loadChapter(0, false); gameState = 'title'; AudioEngine.setMode('title');
+      document.getElementById('title-screen').classList.add('active'); applyLanguage();
+    }
+
+    document.getElementById('btn-play').addEventListener('click', () => { AudioEngine.init(); AudioEngine.sfx('click'); document.getElementById('title-screen').classList.remove('active'); score = 0; loadChapter(0, true); });
+    document.getElementById('btn-continue').addEventListener('click', () => { AudioEngine.init(); AudioEngine.sfx('click'); document.getElementById('title-screen').classList.remove('active'); score = 0; loadChapter(saveState.unlockedChapter, true); });
+    document.getElementById('btn-chapters').addEventListener('click', () => { AudioEngine.init(); AudioEngine.sfx('click'); renderChapterList(); document.getElementById('chapters-modal').classList.add('active'); });
+    document.getElementById('btn-close-chapters').addEventListener('click', () => { AudioEngine.sfx('click'); document.getElementById('chapters-modal').classList.remove('active'); });
+    document.getElementById('btn-settings').addEventListener('click', () => { AudioEngine.init(); AudioEngine.sfx('click'); document.getElementById('settings-modal').classList.add('active'); });
+    document.getElementById('btn-pause-settings').addEventListener('click', () => { AudioEngine.sfx('click'); document.getElementById('settings-modal').classList.add('active'); });
+    document.getElementById('btn-close-settings').addEventListener('click', () => { AudioEngine.sfx('click'); document.getElementById('settings-modal').classList.remove('active'); refreshTouchVisibility(); });
+    document.getElementById('btn-toggle-music').addEventListener('click', () => { AudioEngine.init(); saveState.musicOn = !saveState.musicOn; writeSave(); AudioEngine.updateVolumes(); refreshSettingsButtons(); AudioEngine.sfx('click'); });
+    document.getElementById('btn-toggle-sfx').addEventListener('click', () => { AudioEngine.init(); saveState.sfxOn = !saveState.sfxOn; writeSave(); AudioEngine.updateVolumes(); refreshSettingsButtons(); AudioEngine.sfx('click'); });
+    document.getElementById('btn-toggle-touch').addEventListener('click', () => { AudioEngine.init(); const order = ['auto', 'on', 'off']; saveState.touchMode = order[(order.indexOf(saveState.touchMode) + 1) % 3]; writeSave(); refreshSettingsButtons(); refreshTouchVisibility(); AudioEngine.sfx('click'); });
+
+    const handleMuteToggle = () => {
+      AudioEngine.init();
+      const m = AudioEngine.toggleMute();
+      const svgMuted = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+      const svgOn = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>';
+      document.getElementById('icon-vol-title').innerHTML = m ? svgMuted : svgOn;
+      document.getElementById('icon-vol-hud').innerHTML = m ? svgMuted : svgOn;
+    };
+    document.getElementById('btn-title-mute').addEventListener('click', handleMuteToggle);
+    document.getElementById('btn-hud-mute').addEventListener('click', handleMuteToggle);
+
+    document.getElementById('btn-lang').addEventListener('click', () => { AudioEngine.init(); AudioEngine.sfx('click'); saveState.lang = saveState.lang === 'ar' ? 'en' : 'ar'; writeSave(); applyLanguage(); });
+    document.getElementById('btn-pause').addEventListener('click', () => { AudioEngine.sfx('click'); pauseGame(); });
+    document.getElementById('btn-resume').addEventListener('click', resumeGame);
+    document.getElementById('btn-restart-chapter').addEventListener('click', () => { AudioEngine.sfx('click'); document.getElementById('pause-modal').classList.remove('active'); loadChapter(currentChapter, false); });
+    document.getElementById('btn-quit-menu').addEventListener('click', returnToTitle);
+    document.getElementById('btn-dialogue-next').addEventListener('click', advanceDialogue);
+    document.getElementById('btn-dialogue-skip').addEventListener('click', skipDialogue);
+    document.getElementById('btn-result-primary').addEventListener('click', (e) => {
+      AudioEngine.sfx('click');
+      document.getElementById('result-modal').classList.remove('active');
+      const act = e.currentTarget.dataset.action;
+      if (act === 'next') loadChapter(currentChapter + 1, true);
+      else if (act === 'replayAll') { score = 0; loadChapter(0, true); }
+      else loadChapter(currentChapter, false);
+    });
+    document.getElementById('btn-result-menu').addEventListener('click', returnToTitle);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.onload = () => {
+      applyLanguage();
+      loadChapter(0, false);
+      gameState = 'title';
+      showHUD(false);
+      if (rafId) cancelAnimationFrame(rafId);
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(animate);
+    };
+  })();
+  </script>
+</body>
+</html>
